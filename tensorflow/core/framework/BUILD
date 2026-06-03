@@ -1101,6 +1101,7 @@ cc_library(
         "//tensorflow/core/platform:macros",
         "@com_google_absl//absl/strings",
     ],
+    alwayslink = 1,
 )
 
 # TODO(mdan): Move these into a separate directory.
