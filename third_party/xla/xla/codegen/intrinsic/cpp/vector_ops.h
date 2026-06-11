@@ -136,15 +136,16 @@ struct ArrayMap<Vec8d> {
 template <typename FloatVec>
 FloatVec BitwiseAbs(FloatVec x) {
   using IntVec = typename internal::CorrespondingIntVector<FloatVec>::type;
-  // Get the underlying scalar integer type (e.g., int from Vec4i).
   using ScalarInt = decltype(IntVec{}[0]);
+  constexpr size_t kWidth = sizeof(FloatVec) / sizeof(decltype(FloatVec{}[0]));
 
-  // Create a mask to clear the sign bit (e.g., 0x7FFFFFFF for int).
-  // This is a vector where every element is the mask.
-  const IntVec abs_mask =
-      IntVec{~(static_cast<ScalarInt>(1) << (sizeof(ScalarInt) * 8 - 1))};
+  const ScalarInt mask_val =
+      ~(static_cast<ScalarInt>(1) << (sizeof(ScalarInt) * 8 - 1));
+  IntVec abs_mask;
+  for (size_t i = 0; i < kWidth; ++i) {
+    abs_mask[i] = mask_val;
+  }
 
-  // Reinterpret float as int, apply the mask, and reinterpret back.
   return __builtin_bit_cast(FloatVec, __builtin_bit_cast(IntVec, x) & abs_mask);
 }
 
@@ -158,8 +159,15 @@ template <typename FloatVec>
 FloatVec BitwiseCopysign(FloatVec value, FloatVec sign_source) {
   using IntVec = typename internal::CorrespondingIntVector<FloatVec>::type;
   using ScalarInt = decltype(IntVec{}[0]);
-  const IntVec sign_mask =
-      IntVec{static_cast<ScalarInt>(1) << (sizeof(ScalarInt) * 8 - 1)};
+  constexpr size_t kWidth = sizeof(FloatVec) / sizeof(decltype(FloatVec{}[0]));
+
+  const ScalarInt mask_val = static_cast<ScalarInt>(1)
+                             << (sizeof(ScalarInt) * 8 - 1);
+  IntVec sign_mask;
+  for (size_t i = 0; i < kWidth; ++i) {
+    sign_mask[i] = mask_val;
+  }
+
   FloatVec value_abs = BitwiseAbs<FloatVec>(value);
   IntVec sign_bits = __builtin_bit_cast(IntVec, sign_source) & sign_mask;
   return __builtin_bit_cast(FloatVec,

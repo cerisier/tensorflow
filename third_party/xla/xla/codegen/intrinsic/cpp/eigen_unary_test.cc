@@ -53,6 +53,10 @@ std::string GetFunctionIr(const llvm::Module& module, llvm::StringRef name) {
 constexpr int kTanhUlps = 5;
 constexpr int kAtanF32Ulps = 3;
 constexpr int kAtanF64Ulps = 2;
+constexpr int kSinF32Ulps = 3;
+constexpr int kSinF64Ulps = 3;
+constexpr int kCosF32Ulps = 3;
+constexpr int kCosF64Ulps = 3;
 
 TEST(EigenUnaryTest, FastTanhfIsCorrect) {
   Vec16f x = {1.0f,  2.0f,  -1.0f, 4.0f,   8.0f,   16.0f,  32.0f, 200.0f,
@@ -324,5 +328,242 @@ TEST(EigenUnaryTest, AtanEdgeCases) {
   EXPECT_NEAR(atan_f64(-inf_d), -kPiOver2, 1e-14);
 }
 
+TEST(EigenUnaryTest, FastSinfIsCorrect) {
+  Vec16f x = {1.0f,  2.0f,  -1.0f, 4.0f,   8.0f,   16.0f,  32.0f, 200.0f,
+              -2.0f, -4.0f, -8.0f, -16.0f, -32.0f, -64.0f, 0.0f,  0.5f};
+  Vec16f y = sin_v16f32(x);
+  for (int i = 0; i < 16; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::sin(x[i]), kSinF32Ulps))
+        << x[i] << " " << std::sin(x[i]);
+  }
+}
+
+TEST(EigenUnaryTest, LinspaceInputsSinfCorrectness) {
+  constexpr float start = -100.0f;
+  constexpr float end = 100.0f;
+  constexpr int steps = 1000 * 16;
+  constexpr float step = (end - start) / steps;
+
+  for (int i = 0; i < steps; i += 16) {
+    Vec16f x;
+    for (int j = 0; j < 16; ++j) {
+      x[j] = start + (i + j) * step;
+    }
+    Vec16f y = sin_v16f32(x);
+    for (int j = 0; j < 16; ++j) {
+      EXPECT_THAT(y[j], NearUlps(std::sin(x[j]), kSinF32Ulps));
+    }
+  }
+}
+
+TEST(EigenUnaryTest, FastSindIsCorrect) {
+  Vec2d x = {1.0, 2.0};
+  Vec2d y = sin_v2f64(x);
+  for (int i = 0; i < 2; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::sin(x[i]), kSinF64Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v4f32SinIsCorrect) {
+  Vec4f x = {1.0f, 2.0f, -1.0f, 4.0f};
+  Vec4f y = sin_v4f32(x);
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::sin(x[i]), kSinF32Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v8f32SinIsCorrect) {
+  Vec8f x = {1.0f, 2.0f, -1.0f, 4.0f, 8.0f, 16.0f, 32.0f, 64.0f};
+  Vec8f y = sin_v8f32(x);
+  for (int i = 0; i < 8; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::sin(x[i]), kSinF32Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v4f64SinIsCorrect) {
+  Vec4d x = {1.0, 2.0, -1.0, 4.0};
+  Vec4d y = sin_v4f64(x);
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::sin(x[i]), kSinF64Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v8f64SinIsCorrect) {
+  Vec8d x = {1.0, 2.0, -1.0, 4.0, 8.0, 16.0, 32.0, 64.0};
+  Vec8d y = sin_v8f64(x);
+  for (int i = 0; i < 8; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::sin(x[i]), kSinF64Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, LinspaceInputsSindCorrectnessVec8d) {
+  constexpr double start = -100.0;
+  constexpr double end = 100.0;
+  constexpr int steps = 1000 * 8;
+  constexpr double step = (end - start) / steps;
+
+  for (int i = 0; i < steps; i += 8) {
+    Vec8d x;
+    for (int j = 0; j < 8; ++j) {
+      x[j] = start + (i + j) * step;
+    }
+    Vec8d y = sin_v8f64(x);
+    for (int j = 0; j < 8; ++j) {
+      EXPECT_THAT(y[j], NearUlps(std::sin(x[j]), kSinF64Ulps));
+    }
+  }
+}
+
+TEST(EigenUnaryTest, FastCosfIsCorrect) {
+  Vec16f x = {1.0f,  2.0f,  -1.0f, 4.0f,   8.0f,   16.0f,  32.0f, 200.0f,
+              -2.0f, -4.0f, -8.0f, -16.0f, -32.0f, -64.0f, 0.0f,  0.5f};
+  Vec16f y = cos_v16f32(x);
+  for (int i = 0; i < 16; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::cos(x[i]), kCosF32Ulps))
+        << x[i] << " " << std::cos(x[i]);
+  }
+}
+
+TEST(EigenUnaryTest, LinspaceInputsCosfCorrectness) {
+  constexpr float start = -100.0f;
+  constexpr float end = 100.0f;
+  constexpr int steps = 1000 * 16;
+  constexpr float step = (end - start) / steps;
+
+  for (int i = 0; i < steps; i += 16) {
+    Vec16f x;
+    for (int j = 0; j < 16; ++j) {
+      x[j] = start + (i + j) * step;
+    }
+    Vec16f y = cos_v16f32(x);
+    for (int j = 0; j < 16; ++j) {
+      EXPECT_THAT(y[j], NearUlps(std::cos(x[j]), kCosF32Ulps));
+    }
+  }
+}
+
+TEST(EigenUnaryTest, FastCosdIsCorrect) {
+  Vec2d x = {1.0, 2.0};
+  Vec2d y = cos_v2f64(x);
+  for (int i = 0; i < 2; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::cos(x[i]), kCosF64Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v4f32CosIsCorrect) {
+  Vec4f x = {1.0f, 2.0f, -1.0f, 4.0f};
+  Vec4f y = cos_v4f32(x);
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::cos(x[i]), kCosF32Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v8f32CosIsCorrect) {
+  Vec8f x = {1.0f, 2.0f, -1.0f, 4.0f, 8.0f, 16.0f, 32.0f, 64.0f};
+  Vec8f y = cos_v8f32(x);
+  for (int i = 0; i < 8; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::cos(x[i]), kCosF32Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v4f64CosIsCorrect) {
+  Vec4d x = {1.0, 2.0, -1.0, 4.0};
+  Vec4d y = cos_v4f64(x);
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::cos(x[i]), kCosF64Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, v8f64CosIsCorrect) {
+  Vec8d x = {1.0, 2.0, -1.0, 4.0, 8.0, 16.0, 32.0, 64.0};
+  Vec8d y = cos_v8f64(x);
+  for (int i = 0; i < 8; ++i) {
+    EXPECT_THAT(y[i], NearUlps(std::cos(x[i]), kCosF64Ulps));
+  }
+}
+
+TEST(EigenUnaryTest, LinspaceInputsCosdCorrectnessVec8d) {
+  constexpr double start = -100.0;
+  constexpr double end = 100.0;
+  constexpr int steps = 1000 * 8;
+  constexpr double step = (end - start) / steps;
+
+  for (int i = 0; i < steps; i += 8) {
+    Vec8d x;
+    for (int j = 0; j < 8; ++j) {
+      x[j] = start + (i + j) * step;
+    }
+    Vec8d y = cos_v8f64(x);
+    for (int j = 0; j < 8; ++j) {
+      EXPECT_THAT(y[j], NearUlps(std::cos(x[j]), kCosF64Ulps));
+    }
+  }
+}
+
+TEST(EigenUnaryTest, SinCosEdgeCasesF64) {
+  // NaN
+  double nan_d = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_TRUE(std::isnan(sin_f64(nan_d)));
+  EXPECT_TRUE(std::isnan(cos_f64(nan_d)));
+
+  // Infinity
+  double inf_d = std::numeric_limits<double>::infinity();
+  EXPECT_TRUE(std::isnan(sin_f64(inf_d)));
+  EXPECT_TRUE(std::isnan(cos_f64(inf_d)));
+
+  // Huge inputs (> 1e14)
+  EXPECT_NEAR(sin_f64(1e15), std::sin(1e15), 1e-10);
+  EXPECT_NEAR(cos_f64(1e15), std::cos(1e15), 1e-10);
+}
+
+TEST(EigenUnaryTest, SinCosIsVectorized32) {
+  llvm::LLVMContext context;
+  std::unique_ptr<llvm::Module> module =
+      ParseEmbeddedBitcode(context, llvm_ir::kEigenUnary32LlIr);
+
+  std::string ir;
+  llvm::raw_string_ostream stream(ir);
+  module->print(stream, nullptr);
+
+  EXPECT_THAT(ir, ContainsRegex("xla.sin.v4f64"));
+  EXPECT_THAT(ir, ContainsRegex("xla.cos.v4f64"));
+  EXPECT_THAT(ir, ContainsRegex("xla.sin.v16f32"));
+  EXPECT_THAT(ir, ContainsRegex("xla.cos.v16f32"));
+
+  std::string v4f64_sin_ir = GetFunctionIr(*module, "xla.sin.v4f64");
+  std::string v4f64_cos_ir = GetFunctionIr(*module, "xla.cos.v4f64");
+
+  EXPECT_THAT(v4f64_sin_ir, ContainsRegex("fmul <4 x double>"));
+  EXPECT_THAT(v4f64_cos_ir, ContainsRegex("fmul <4 x double>"));
+  EXPECT_THAT(v4f64_cos_ir, ContainsRegex("<4 x double>.*f0x41933FD174000000"));
+}
+
+TEST(EigenUnaryTest, SinCosIsVectorized64) {
+  llvm::LLVMContext context;
+  std::unique_ptr<llvm::Module> module =
+      ParseEmbeddedBitcode(context, llvm_ir::kEigenUnary64LlIr);
+
+  std::string ir;
+  llvm::raw_string_ostream stream(ir);
+  module->print(stream, nullptr);
+
+  EXPECT_THAT(ir, ContainsRegex("xla.sin.v8f64"));
+  EXPECT_THAT(ir, ContainsRegex("xla.cos.v8f64"));
+  EXPECT_THAT(ir, ContainsRegex("xla.sin.v16f32"));
+  EXPECT_THAT(ir, ContainsRegex("xla.cos.v16f32"));
+
+  std::string v8f64_sin_ir = GetFunctionIr(*module, "xla.sin.v8f64");
+  std::string v8f64_cos_ir = GetFunctionIr(*module, "xla.cos.v8f64");
+  std::string v16f32_sin_ir = GetFunctionIr(*module, "xla.sin.v16f32");
+  std::string v16f32_cos_ir = GetFunctionIr(*module, "xla.cos.v16f32");
+
+  EXPECT_THAT(v8f64_sin_ir, ContainsRegex("fmul <8 x double>"));
+  EXPECT_THAT(v8f64_cos_ir, ContainsRegex("fmul <8 x double>"));
+  EXPECT_THAT(v8f64_cos_ir, ContainsRegex("<8 x double>.*f0x41933FD174000000"));
+  EXPECT_THAT(v16f32_sin_ir, ContainsRegex("fmul <16 x float>"));
+  EXPECT_THAT(v16f32_cos_ir, ContainsRegex("fmul <16 x float>"));
+}
+
 }  // namespace
+
 }  // namespace xla::codegen

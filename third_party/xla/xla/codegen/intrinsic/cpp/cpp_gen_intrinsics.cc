@@ -29,6 +29,7 @@ limitations under the License.
 #include "llvm/IR/DiagnosticPrinter.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/GlobalValue.h"
+#include "llvm/IR/GlobalVariable.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IRReader/IRReader.h"
 #include "llvm/Linker/Linker.h"
@@ -125,6 +126,13 @@ void CppGenIntrinsicLibrary::LinkIntoModule(llvm::Module& dst_module) const {
     }
   }
 
+  std::vector<std::string> lib_globals;
+  for (const auto& global : lib_module->globals()) {
+    if (!global.isDeclaration()) {
+      lib_globals.push_back(global.getName().str());
+    }
+  }
+
   const llvm::DataLayout& hostDataLayout = dst_module.getDataLayout();
   lib_module->setDataLayout(hostDataLayout);
 
@@ -146,6 +154,13 @@ void CppGenIntrinsicLibrary::LinkIntoModule(llvm::Module& dst_module) const {
     if (linked_func && !linked_func->isDeclaration()) {
       linked_func->setLinkage(llvm::Function::InternalLinkage);
       linked_func->addFnAttr(llvm::Attribute::AlwaysInline);
+    }
+  }
+
+  for (const auto& global : lib_globals) {
+    llvm::GlobalVariable* linked_global = dst_module.getGlobalVariable(global);
+    if (linked_global && !linked_global->isDeclaration()) {
+      linked_global->setLinkage(llvm::GlobalValue::InternalLinkage);
     }
   }
 }
